@@ -80,7 +80,7 @@ struct Host {
         player::Update change;
         u32 i = 0;
         for (; i < 8 && machine::update(state, controls, change); ++i)
-            store(change.root, change.plan, true, change.mode == player::Add);
+            store(change.root, change.plan, true, change.mode == player::UpdateMode::Add);
         if (i > largest_drain) largest_drain = i;
     }
     void press(u32 note, u32 velocity = 100) {

@@ -10,10 +10,14 @@
 //   tone, because an empty Replace would release the root for good;
 // - update() is drained before every player step and after every press and
 //   release, so press and release mark their drain and the others are the clock.
-#include <opxy/divide.hpp>
-#include <opxy/player.hpp>
+#include <opxy_generated/twin_arp/parameters.hpp>
+#include <opxy/math/Divide.hpp>
+#include <opxy/player/Player.hpp>
 
 namespace twin_arp {
+constexpr unsigned rate_slot(unsigned lane) {
+    return static_cast<unsigned>(lane == 0 ? params::Id::RateA : params::Id::RateB);
+}
 using opxy::i32;
 using opxy::u8;
 using opxy::u16;
@@ -93,7 +97,7 @@ inline Params read_params(const Controls& c) {
     static const u16 rates[kRates] = {320, 240, 160, 120, 80, 60, 40, 30, 20};
     Params p;
     for (u32 i = 0; i < kArps; ++i) {
-        const i32* v = c.value + 4 * i;
+        const i32* v = c.value + rate_slot(i);
         p.rate[i] = rates[choice(v[0], kRates)];
         p.style[i] = choice(v[1], kStyles);
         p.octaves[i] = 1 + choice(v[2], kOctaves);
@@ -491,7 +495,7 @@ bool update(State& s, const Controls& c, Update& change) {
     const u8 silent = static_cast<u8>(s.dirty & ~carried);
     const u32 slot = lowest_bit(silent ? silent : s.dirty);
     s.dirty &= static_cast<u8>(~(1u << slot));
-    change.mode = opxy::player::Replace;
+    change.mode = opxy::player::UpdateMode::Replace;
     change.root = s.slots[slot].root;
     change.plan.count = 0;
     for (u32 i = 0; i < kArps; ++i) {
@@ -547,7 +551,7 @@ void display(const State& s, const Controls& c, Display& d) {
     for (u32 i = 0; i < kArps; ++i) {
         char (*v)[8] = d.values + 4 * i;
         u32 at = 0;
-        append(v[0], sizeof v[0], at, rates[opxy::player::choice(c.value[4 * i], kRates)]);
+        append(v[0], sizeof v[0], at, rates[opxy::player::choice(c.value[rate_slot(i)], kRates)]);
         at = 0;
         append(v[1], sizeof v[1], at, styles[p.style[i]]);
         at = 0;
